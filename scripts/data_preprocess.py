@@ -1,16 +1,17 @@
 # -*- coding: utf-8 -*-
 """
 数据预处理脚本：
-1. 加载原始欺诈对话数据集（课堂数据集 + CTFD 公开数据集）
-2. 执行数据清洗（去重、去无效字符、缺失值处理）
-3. 中文分词、去停用词
-4. 按 7:1:2 划分训练集/验证集/测试集
-5. 保存预处理后的标准化数据集至 data/processed/
+1.  加载原始欺诈对话数据集（课堂数据集 + CTFD 公开数据集）
+2.  执行数据清洗（去重、去无效字符、缺失值处理）
+3.  中文分词、去停用词
+4.  按 7:1:2 划分训练集/验证集/测试集
+5.  保存预处理后的标准化数据集至 data/processed/
 """
 import pandas as pd
 import numpy as np
 import jieba
 import re
+import os  # 新增：用于创建输出文件夹
 from sklearn.model_selection import train_test_split
 from typing import Tuple
 
@@ -34,9 +35,9 @@ def load_stopwords(stopwords_path: str) -> set:
 def clean_text(text: str) -> str:
     """
     文本清洗：
-    1. 去除特殊字符、乱码、多余空格
-    2. 统一大小写（中文无大小写，仅处理英文标点）
-    3. 去除过长空白字符
+    1.  去除特殊字符、乱码、多余空格
+    2.  统一大小写（中文无大小写，仅处理英文标点）
+    3.  去除过长空白字符
     """
     if pd.isna(text):
         return ""
@@ -110,30 +111,40 @@ def split_train_val_test(df: pd.DataFrame) -> Tuple[pd.DataFrame, pd.DataFrame, 
 
 def main():
     """主执行函数"""
-    # 1. 加载停用词
+    # 新增：创建输出文件夹（若不存在），避免保存文件时报错
+    if not os.path.exists(PROCESSED_OUTPUT_PATH):
+        os.makedirs(PROCESSED_OUTPUT_PATH)
+
+    # 1.  加载停用词
     print("正在加载停用词表...")
     stopwords = load_stopwords(STOPWORDS_PATH)
 
-    # 2. 加载并合并原始数据集
+    # 2.  加载并合并原始数据集
     print("正在加载并合并原始数据集...")
     df_merged = load_and_merge_datasets(CLASS_DATA_PATH, CTFD_DATA_PATH)
 
-    # 3. 数据清洗
+    # 3.  数据清洗
     print("正在执行数据清洗...")
     df_merged["clean_content"] = df_merged["content"].apply(clean_text)
 
-    # 4. 中文分词 + 去停用词
+    # 4.  中文分词 + 去停用词
     print("正在执行中文分词...")
     df_merged["tokenized_content"] = df_merged["clean_content"].apply(lambda x: chinese_tokenize(x, stopwords))
 
-    # 5. 过滤空内容样本
+    # 5.  过滤空内容样本
     df_merged = df_merged[df_merged["tokenized_content"] != ""].reset_index(drop=True)
     print(f"过滤空内容后，剩余样本：{len(df_merged)} 条")
 
-    # 6. 划分训练集/验证集/测试集
+    # 新增：标签映射为数值型（避免分层抽样时因标签为字符串报错）
+    # 若你的标签已是 0/1，可注释此段；若为分类字符串，可自定义映射规则
+    df_merged["label"] = df_merged["label"].map(
+        lambda x: 1 if "诈骗" in str(x) else 0  # 适配你之前的标签格式（"诈骗咨询"→1，"正常咨询"→0）
+    )
+
+    # 6.  划分训练集/验证集/测试集
     df_train, df_val, df_test = split_train_val_test(df_merged)
 
-    # 7. 保存预处理后的数据集
+    # 7.  保存预处理后的数据集
     print("正在保存预处理后的数据集...")
     df_train.to_csv(f"{PROCESSED_OUTPUT_PATH}train.csv", index=False, encoding="utf-8")
     df_val.to_csv(f"{PROCESSED_OUTPUT_PATH}val.csv", index=False, encoding="utf-8")
@@ -143,4 +154,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main()  # 已删除无效字符 ·，语法干净合规

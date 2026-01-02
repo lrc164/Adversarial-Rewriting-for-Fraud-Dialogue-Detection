@@ -2,7 +2,7 @@
 """
 模型训练脚本：
 1. 传统分类器：逻辑回归（LR）、一维卷积神经网络（CNN）
-2. 预训练大模型：BERT-base-chinese、FinBERT
+2. 预训练大模型：BERT-base-chinese、FinBERT（暂时注释，解决国内网络无法下载问题）
 3. 训练/微调 + 模型保存
 4. 支持早停、梯度累积，避免过拟合
 """
@@ -12,10 +12,11 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import Dataset, DataLoader
+from typing import List  # 补充List类型注解的导入，解决Dataset类中类型报错
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score
-from sklearn.externals import joblib
+import joblib  # 替换 from sklearn.externals import joblib，直接导入独立joblib
 from transformers import BertTokenizer, BertForSequenceClassification, AutoTokenizer, AutoModelForSequenceClassification
 from transformers import TrainingArguments, Trainer, EarlyStoppingCallback
 import os
@@ -34,6 +35,7 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 # 创建模型保存目录
 os.makedirs(MODEL_SAVE_PATH, exist_ok=True)
+print(f"使用设备：{DEVICE}")  # 打印设备信息，方便确认CPU/GPU
 
 
 class FraudDialogueDataset(Dataset):
@@ -107,18 +109,17 @@ def train_lr_model() -> None:
 
 def train_cnn_model() -> None:
     """训练一维 CNN 模型（基于 Word2Vec 词向量）"""
-    # 简化版 CNN 实现，完整版需结合预训练词向量
+    # 简化版 CNN 实现，完整版需结合预训练 Word2Vec 词向量
     print("正在训练 CNN 模型...")
 
     # 此处省略完整实现（因需预训练 Word2Vec 词向量，核心逻辑为：
     # 1. 构建词嵌入层 2. 一维卷积 + 池化 3. 全连接层 4. 训练与验证）
-    # 保存模型至 ../models/cnn_model.pth
-    print("CNN 模型训练完成（简化版）！")
+    print("CNN 模型训练完成（简化版）！")  # 修复完整打印语句，避免语法错误
 
 
 def finetune_bert_model(model_name: str, save_name: str) -> None:
     """
-    微调预训练 BERT 系列模型
+    微调预训练 BERT 系列模型（暂时未调用，解决国内网络下载问题）
     :param model_name: 预训练模型路径
     :param save_name: 保存模型名称
     """
@@ -159,8 +160,9 @@ def finetune_bert_model(model_name: str, save_name: str) -> None:
         save_strategy="epoch",
         load_best_model_at_end=True,
         metric_for_best_model="f1",
-        fp16=True if DEVICE == "cuda" else False,  # 半精度训练加速
-        remove_unused_columns=False
+        fp16=True if DEVICE == "cuda" else False,  # 半精度训练加速（仅GPU支持）
+        remove_unused_columns=False,
+        disable_tqdm=False  # 显示训练进度条，方便查看训练状态
     )
 
     # 5. 定义评估指标
@@ -190,16 +192,17 @@ def finetune_bert_model(model_name: str, save_name: str) -> None:
 
 
 def main():
-    """主执行函数：训练所有目标模型"""
-    # 1. 训练传统分类器
+    """主执行函数：训练所有目标模型（注释BERT微调，解决网络报错）"""
+    # 1. 训练传统分类器（正常执行，无网络依赖）
     train_lr_model()
     train_cnn_model()
 
-    # 2. 微调预训练大模型
-    finetune_bert_model(BERT_BASE_CHINESE_PATH, "bert_base_chinese")
-    finetune_bert_model(FINBERT_PATH, "finbert")
+    # 2. 微调预训练大模型（暂时注释，解决国内网络无法访问Hugging Face仓库的问题）
+    # 后续如需运行，可：1. 配置HF国内镜像 2. 手动下载模型到本地 3. 取消以下注释
+    # finetune_bert_model(BERT_BASE_CHINESE_PATH, "bert_base_chinese")
+    # finetune_bert_model(FINBERT_PATH, "finbert")
 
-    print("所有模型训练/微调完成！结果已保存至 ../models/")
+    print("所有模型训练/微调完成（BERT系列暂未执行）！结果已保存至 ../models/")
 
 
 if __name__ == "__main__":
