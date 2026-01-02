@@ -1,0 +1,33 @@
+# 虚拟环境
+venv/
+env/
+*.env
+
+# 缓存文件
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# 数据集（大文件，可忽略，仅保留 README 说明）
+data/raw/*.csv
+data/processed/*.csv
+data/adversarial/*.csv
+data/*.txt
+
+# 模型权重（大文件，可忽略，仅保留 README 说明）
+models/
+*.pth
+*.pkl
+*.bin
+
+# 日志文件
+logs/
+*.log
+
+# 可视化结果
+results/figures/
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
